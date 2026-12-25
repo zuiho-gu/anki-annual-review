@@ -1,0 +1,11 @@
+{
+  "language": "auto",
+  "rollover_hour": null,
+  "share_deck_aliases": {},
+  "share_deck_only": [],
+  "upload_url": "",
+  "upload_method": "PUT",
+  "upload_headers": {},
+  "viewer_base": "",
+  "public_data_url": ""
+}

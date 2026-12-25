@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# WorkBuddy workspace metadata
+.workbuddy/
+
+# Anki / OS
+*.colpkg
+*.apkg
+.DS_Store
+Thumbs.db
+
+# Local cache / temp
+*.tmp
+*.bak
+~$*
+
+# Keep release artifacts and examples tracked
+!release/*.ankiaddon
+!release/*.zip
+!release/*.tar.gz

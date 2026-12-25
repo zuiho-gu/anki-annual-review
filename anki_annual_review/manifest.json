@@ -1,0 +1,8 @@
+{
+  "name": "年度学习总结 (Annual Review)",
+  "package": "anki_annual_review",
+  "version": "1.2.0",
+  "anki_version_min": "2.1.50",
+  "author": "WorkBuddy",
+  "description": "SQL 聚合加速的年度/每日/每月总结、含辞书排名的分享图，以及 AnkiWeb 同步数据包导出与手机端独立网页"
+}

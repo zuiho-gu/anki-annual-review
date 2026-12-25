@@ -1,0 +1,4 @@
+e340464affce046d47f513d4fbae02f9b1caf6af18197bcb6791d3eb0edcfd27  anki_annual_review-1.2.0-source.tar.gz
+e5bf7255e8ccf8929fcf6bb66178b9bb0d4b6cd1dd1339c743b954b0b8acb72b  anki_annual_review-1.2.0-source.zip
+79495fbd01e72ce8d27ea069efbade3ddbd0048eb76d908b1eb31522aff8e4cd  anki_annual_review.ankiaddon
+a7b6672ca5e241c8add9af60bf365e4961ad2e6463f86a21a7e6a9748c4114ae  sync_viewer.html
