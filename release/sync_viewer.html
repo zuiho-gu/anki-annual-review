@@ -160,9 +160,9 @@ body::before {
   color: #c4b5fd; font-size: 12px; font-weight: 800; display: grid; place-items: center; flex: none;
 }
 .deck-main { flex: 1; min-width: 0; }
-.deck-top { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; margin-bottom: 5px; }
-.deck-name { font-weight: 650; color: #e6e8ff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.deck-meta { color: var(--faint); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.deck-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 12px; margin-bottom: 6px; flex-wrap: wrap; }
+.deck-name { flex: 1 1 50%; min-width: 0; font-weight: 650; color: #e6e8ff; line-height: 1.45; white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
+.deck-meta { flex: 0 0 auto; color: var(--faint); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .deck-track { height: 7px; background: rgba(255, 255, 255, .09); border-radius: 99px; overflow: hidden; }
 .deck-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #7c3aed, #ec4899); }
 
@@ -853,6 +853,64 @@ window.annualBoot = function (bootData) {
     lines.slice(0, maxLines || 99).forEach(function (l, idx) { c.fillText(l, x, y + idx * lh); });
     return lines.length;
   }
+  // 辞书名称换行：优先在 :: / 空格 / 下划线 / 连字符等分隔符处断开，最多两行
+  function wrapCanvasLines(c, text, maxW, maxLines) {
+    text = String(text || "");
+    var lines = [], line = "";
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (c.measureText(line + ch).width > maxW && line) {
+        var breakAt = -1;
+        for (var j = line.length - 1; j >= Math.floor(line.length * 0.4); j--) {
+          if (line.slice(j, j + 2) === "::" || line[j] === " " || line[j] === "_" ||
+              line[j] === "-" || line[j] === "/" || line[j] === "." || line[j] === "：") {
+            breakAt = (line.slice(j, j + 2) === "::") ? j + 2 : j + 1;
+            break;
+          }
+        }
+        if (breakAt > 0) {
+          lines.push(line.slice(0, breakAt).trim());
+          line = line.slice(breakAt).trim() + ch;
+        } else {
+          lines.push(line);
+          line = ch;
+        }
+      } else line += ch;
+    }
+    if (line) lines.push(line);
+    if (!lines.length) return [""];
+    if (lines.length > maxLines) lines = lines.slice(0, maxLines);
+    var last = lines[lines.length - 1];
+    var consumed = lines.join("").length;
+    if (consumed < text.length && c.measureText(last + "…").width > maxW) {
+      while (last.length > 1 && c.measureText(last + "…").width > maxW) last = last.slice(0, -1);
+      lines[lines.length - 1] = last + "…";
+    }
+    return lines;
+  }
+  function computeRankLayout(c, ranking) {
+    var rows = [], ry = 1185;
+    var nameFont = "650 19px " + FONT, metaFont = "600 16px " + FONT;
+    ranking.forEach(function (d) {
+      var meta = d.cards
+        ? tr("poster.rank_meta", { cards: num(d.cards), reviews: num(d.reviews) })
+        : tr("poster.rank_meta_short", { reviews: num(d.reviews) });
+      c.font = metaFont;
+      var metaW = c.measureText(meta).width;
+      var nameMaxW = Math.max(160, 666 - metaW - 14 - 132);
+      c.font = nameFont;
+      var lines = wrapCanvasLines(c, d.name, nameMaxW, 2);
+      var rowH = Math.max(56, 18 + lines.length * 24 + 14);
+      rows.push({ d: d, meta: meta, metaW: metaW, lines: lines, ry: ry, rowH: rowH });
+      ry += rowH + 6;
+    });
+    var rankH = Math.max(190, ry - 1085 + 6);
+    var easeY = 1085 + rankH + 22;
+    return {
+      rows: rows, rankH: rankH, easeY: easeY,
+      easeTextY: easeY + 34, footY: easeY + 80, waterY: easeY + 117, H: easeY + 145
+    };
+  }
   function posterKPI(c, x, y, label, value, unit, accent) {
     roundRect(c, x, y, 310, 130, 24);
     c.fillStyle = "rgba(255,255,255,.075)"; c.fill();
@@ -868,12 +926,16 @@ window.annualBoot = function (bootData) {
     var W = 750, H = 1640, cv = document.createElement("canvas");
     cv.width = W; cv.height = H;
     var c = cv.getContext("2d");
+    var ranking = deckRanking(mode), rmax = ranking.length ? ranking[0].reviews : 1;
+    var layout = computeRankLayout(c, ranking);
+    H = layout.H;
+    cv.height = H;
     var g = c.createLinearGradient(0, 0, W, H);
     g.addColorStop(0, "#120d2e"); g.addColorStop(.5, "#161138"); g.addColorStop(1, "#0a0f24");
     c.fillStyle = g; c.fillRect(0, 0, W, H);
     glow(c, 110, 120, 440, "rgba(139,92,246,.42)");
     glow(c, 680, 260, 400, "rgba(236,72,153,.32)");
-    glow(c, 620, 1500, 420, "rgba(34,211,238,.16)");
+    glow(c, 620, H - 140, 420, "rgba(34,211,238,.16)");
 
     c.fillStyle = "rgba(255,255,255,.62)"; c.font = "700 21px " + FONT;
     c.fillText("ANKI  ·  YEAR IN REVIEW", 56, 78);
@@ -988,43 +1050,37 @@ window.annualBoot = function (bootData) {
       }
     }
 
-    // 辞书 / 牌组排行 TOP 5（每本书背了多少张卡、排第几）
-    roundRect(c, 56, 1085, 638, 390, 28);
+    // 辞书 / 牌组排行 TOP 5（长名称两行换行，行高与卡片高度动态适配）
+    roundRect(c, 56, 1085, 638, layout.rankH, 28);
     c.fillStyle = "rgba(255,255,255,.06)"; c.fill();
     c.strokeStyle = "rgba(255,255,255,.12)"; c.lineWidth = 1.5; c.stroke();
     c.fillStyle = "#e9d5ff"; c.font = "700 22px " + FONT;
     c.fillText(tr("poster.rank"), 84, 1132);
     c.fillStyle = "rgba(255,255,255,.5)"; c.font = "500 16px " + FONT;
     c.fillText(tr("poster.rank_sub"), 84, 1158);
-    var ranking = deckRanking(mode), rmax = ranking.length ? ranking[0].reviews : 1;
     var medal = ["#fbbf24", "#cbd5e1", "#fb923c", "#a78bfa", "#a78bfa"];
-    if (!ranking.length) {
+    if (!layout.rows.length) {
       c.fillStyle = "rgba(255,255,255,.45)"; c.font = "500 19px " + FONT;
       c.fillText(tr("poster.rank_empty"), 84, 1250);
     } else {
-      ranking.forEach(function (d, i) {
-        var ry = 1185 + i * 56;
-        roundRect(c, 84, ry, 34, 34, 10);
+      layout.rows.forEach(function (row, i) {
+        var d = row.d, ry = row.ry, rowH = row.rowH;
+        var badgeY = ry + (rowH - 34) / 2;
+        roundRect(c, 84, badgeY, 34, 34, 10);
         c.fillStyle = medal[i] || "#8b5cf6"; c.fill();
         c.fillStyle = "#1e1b4b"; c.font = "800 18px " + FONT; c.textAlign = "center";
-        c.fillText(String(d.rank), 101, ry + 23);
+        c.fillText(String(d.rank), 101, badgeY + 23);
         c.textAlign = "left";
-        var name = d.name;
-        c.font = "650 21px " + FONT;
-        if (c.measureText(name).width > 340) {
-          while (name.length > 1 && c.measureText(name + "…").width > 340) name = name.slice(0, -1);
-          name += "…";
-        }
-        c.fillStyle = "#fff"; c.fillText(name, 132, ry + 23);
-        var meta = d.cards
-          ? tr("poster.rank_meta", { cards: num(d.cards), reviews: num(d.reviews) })
-          : tr("poster.rank_meta_short", { reviews: num(d.reviews) });
-        c.font = "600 17px " + FONT;
-        var mw = c.measureText(meta).width;
-        c.fillStyle = "rgba(255,255,255,.68)"; c.fillText(meta, 666 - mw, ry + 23);
-        roundRect(c, 132, ry + 42, 534, 5, 2.5);
+        c.font = "650 19px " + FONT;
+        c.fillStyle = "#fff";
+        row.lines.forEach(function (ln, k) { c.fillText(ln, 132, ry + 23 + k * 24); });
+        c.font = "600 16px " + FONT;
+        c.fillStyle = "rgba(255,255,255,.68)";
+        c.fillText(row.meta, 666 - row.metaW, ry + 23 + (row.lines.length - 1) * 12);
+        var py = ry + rowH - 10;
+        roundRect(c, 132, py, 534, 5, 2.5);
         c.fillStyle = "rgba(255,255,255,.08)"; c.fill();
-        roundRect(c, 132, ry + 42, Math.max(534 * d.reviews / rmax, 4), 5, 2.5);
+        roundRect(c, 132, py, Math.max(534 * d.reviews / rmax, 4), 5, 2.5);
         c.fillStyle = medal[i] || "#8b5cf6"; c.fill();
       });
     }
@@ -1033,13 +1089,13 @@ window.annualBoot = function (bootData) {
     var ease = mode === "year" ? Y.ease : mode === "month" ? (MONTHS[String(state.month)] || {}).ease : (DAYS[state.day] || {}).ease;
     var total = mode === "year" ? Y.reviews : mode === "month" ? (MONTHS[String(state.month)] || {}).reviews : (DAYS[state.day] || {}).reviews;
     if (ease && total) {
-      var bx = 84, by = 1496, bw3 = 582;
+      var bx = 84, by = layout.easeY, bw3 = 582;
       [4, 3, 2, 1].forEach(function (k) {
         var w = bw3 * ((ease[k] || 0) / total);
         if (w > 0) { c.fillStyle = EASE_COLORS[k]; roundRect(c, bx, by, Math.max(w, 2), 10, 5); c.fill(); bx += w + 4; }
       });
       c.fillStyle = "rgba(255,255,255,.55)"; c.font = "500 16px " + FONT;
-      c.fillText(tr("poster.ease", { e4: ease[4] || 0, e3: ease[3] || 0, e2: ease[2] || 0, e1: ease[1] || 0 }), 84, 1530);
+      c.fillText(tr("poster.ease", { e4: ease[4] || 0, e3: ease[3] || 0, e2: ease[2] || 0, e1: ease[1] || 0 }), 84, layout.easeTextY);
     }
 
     // 底部亮点
@@ -1060,9 +1116,9 @@ window.annualBoot = function (bootData) {
       });
     }
     c.fillStyle = "rgba(255,255,255,.75)"; c.font = "600 20px " + FONT;
-    c.fillText(footText, 56, 1575);
+    c.fillText(footText, 56, layout.footY);
     c.fillStyle = "rgba(255,255,255,.38)"; c.font = "500 16px " + FONT;
-    c.fillText(tr("poster.watermark"), 56, 1612);
+    c.fillText(tr("poster.watermark"), 56, layout.waterY);
     return cv.toDataURL("image/png");
   }
   window.annualSharePNG = function () {

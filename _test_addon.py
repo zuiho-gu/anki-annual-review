@@ -39,7 +39,7 @@ def _fill_fake_collection(conn: sqlite3.Connection) -> None:
                              ivl integer, lastIvl integer, factor integer, time integer, type integer);
         CREATE INDEX ix_revlog_id ON revlog(id);
         INSERT INTO col VALUES (1, '{"rollover": 4}', 1700000000, 1760000000, 18,
-            '{"1":{"name":"英语词汇 · 核心"},"2":{"name":"英语词汇 · 考研阅读"},"3":{"name":"日语 N2"},"4":{"name":"<script>alert(''x'')</script>"}}');
+            '{"1":{"name":"英语词汇 · 核心"},"2":{"name":"eggrolls-JLPT10k-v3.5::5-N1::核心词汇与惯用表达精解"},"3":{"name":"eggrolls-JLPT10k-v3.5::4-N2::阅读理解"},"4":{"name":"<script>alert(''x'')</script>"}}');
         """
     )
     rng = random.Random(20261225)
@@ -149,7 +149,8 @@ def main() -> None:
 
     with tempfile.TemporaryDirectory() as tmp:
         db_path = Path(tmp) / "collection.anki2"
-        deck_names = {1: "英语词汇 · 核心", 2: "英语词汇 · 考研阅读", 3: "日语 N2", 4: "<script>alert('x')</script>"}
+        deck_names = {1: "英语词汇 · 核心", 2: "eggrolls-JLPT10k-v3.5::5-N1::核心词汇与惯用表达精解",
+                      3: "eggrolls-JLPT10k-v3.5::4-N2::阅读理解", 4: "<script>alert('x')</script>"}
         build_fake_collection(db_path)
         install_fake_aqt(db_path, deck_names)
 

@@ -6,7 +6,7 @@
 - **AnkiWeb-synced data viewer**: export compact aggregated packages (JSON / gzip) or upload to user-owned cloud storage; `sync_viewer.html` works standalone in Android / iOS browsers.
 - **SQL aggregation engine**: single-pass SQLite-backed statistics with HTML cache and dialog reuse; ~2.2–2.8x faster, consistent results with the original engine.
 - **Deck ranking in share posters**: TOP 5 decks with cards learned, review count and rank; configurable aliases and deck whitelist.
-- **Share image**: 750×1640 Canvas PNG poster for Annual / Monthly / Daily views.
+- **Share image**: Canvas PNG poster for Annual / Monthly / Daily views, with adaptive height and two-line wrapping for long deck names.
 
 ## 1.1.0
 
